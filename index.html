@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de costes de impresión 3D</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #1d2330; --muted: #677085; --line: #e2e5eb;
+    --accent: #e8590c; --accent-soft: #fff1e8; --ok: #2b8a3e; --bad: #c92a2a;
+    --c1: #e8590c; --c2: #f59f00; --c3: #1c7ed6; --c4: #7048e8; --c5: #0ca678; --c6: #d6336c; --c7: #868e96;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14171c; --card: #1d2128; --ink: #e9ecf1; --muted: #98a1b2; --line: #2e333d; --accent-soft: #3a2419; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; }
+  header { padding: 20px 24px 8px; max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { max-width: 1280px; margin: 0 auto; padding: 12px 24px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .num { background: var(--accent); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: -4px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+  input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; width: 100%; min-width: 0; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .unit { position: relative; }
+  .unit input { padding-right: 46px; }
+  .unit span { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; pointer-events: none; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted); padding: 0 6px 6px 0; }
+  td { padding: 3px 6px 3px 0; vertical-align: middle; }
+  td.r, th.r { text-align: right; white-space: nowrap; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 7px 12px; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.x { border: none; background: none; color: var(--muted); padding: 4px 8px; font-size: 16px; }
+  button.x:hover { color: var(--bad); }
+  .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .toggle { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 13.5px; }
+  .toggle input { width: auto; }
+  aside { position: sticky; top: 12px; }
+  .big { font-size: 34px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .kv:last-child { border-bottom: none; }
+  .kv b { font-variant-numeric: tabular-nums; }
+  .kv.total { font-weight: 700; border-top: 1px solid var(--ink); border-bottom: none; margin-top: 4px; padding-top: 8px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--line); margin: 10px 0 12px; }
+  .bar div { height: 100%; }
+  .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .tier { border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }
+  .tier .t { font-size: 11.5px; color: var(--muted); }
+  .tier .p { font-size: 18px; font-weight: 700; }
+  .tier.on { border-color: var(--accent); background: var(--accent-soft); }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .pos { color: var(--ok); } .neg { color: var(--bad); }
+  .hist td { font-size: 13px; border-bottom: 1px solid var(--line); padding: 6px 6px 6px 0; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .warn { background: #fff4e6; color: #a34a00; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 8px; display: none; }
+  @media (prefers-color-scheme: dark) { .warn { background: #3a2a12; color: #ffc078; } }
+  @media print { aside { position: static; } .noprint { display: none !important; } main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🧮 Calculadora de costes de impresión 3D</h1>
+    <p>Cuánto cuesta fabricar cada pieza y a qué precio venderla.</p>
+  </div>
+  <div class="row-actions noprint">
+    <input id="jobName" placeholder="Nombre de la pieza / pedido" style="width:240px">
+    <button class="primary" id="btnSave">Guardar presupuesto</button>
+    <button id="btnPrint">Imprimir / PDF</button>
+  </div>
+</header>
+
+<main>
+<section>
+  <!-- 1 Impresora -->
+  <div class="card">
+    <h2><span class="num">1</span> Impresora y energía</h2>
+    <div class="grid">
+      <label>Perfil de impresora
+        <select id="printerPreset"></select>
+      </label>
+      <label>Precio de la impresora
+        <div class="unit"><input type="number" id="printerPrice" step="1" min="0"><span>€</span></div>
+      </label>
+      <label>Vida útil estimada
+        <div class="unit"><input type="number" id="printerLife" step="100" min="1"><span>h</span></div>
+      </label>
+      <label>Mantenimiento y recambios
+        <div class="unit"><input type="number" id="maintHour" step="0.01" min="0"><span>€/h</span></div>
+      </label>
+      <label>Consumo medio
+        <div class="unit"><input type="number" id="watts" step="5" min="0"><span>W</span></div>
+      </label>
+      <label>Precio de la electricidad
+        <div class="unit"><input type="number" id="kwhPrice" step="0.01" min="0"><span>€/kWh</span></div>
+      </label>
+    </div>
+    <details><summary>¿Qué poner aquí?</summary>
+      <p class="hint" style="margin-top:8px">El <b>consumo medio</b> es menor que la potencia de la fuente: una Bambu/Prusa con PLA suele estar en 90-150 W de media; con ABS/ASA y cama a 100 °C, 200-300 W. <b>Mantenimiento</b>: boquillas, PEI, correas, ventiladores, lubricante… 0,03-0,10 €/h es habitual. La <b>amortización</b> = precio ÷ vida útil (p. ej. 800 € ÷ 5000 h = 0,16 €/h).</p>
+    </details>
+  </div>
+
+  <!-- 2 Trabajo -->
+  <div class="card">
+    <h2><span class="num">2</span> Trabajo de impresión</h2>
+    <p class="hint">Copia los datos que te da el laminador (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura…).</p>
+    <div class="grid">
+      <label>Tiempo de impresión (horas)
+        <div class="unit"><input type="number" id="hours" step="1" min="0"><span>h</span></div>
+      </label>
+      <label>+ minutos
+        <div class="unit"><input type="number" id="minutes" step="1" min="0" max="59"><span>min</span></div>
+      </label>
+      <label>Piezas en la placa
+        <div class="unit"><input type="number" id="units" step="1" min="1"><span>uds</span></div>
+      </label>
+      <label>Tasa de fallos
+        <div class="unit"><input type="number" id="failRate" step="1" min="0" max="90"><span>%</span></div>
+      </label>
+    </div>
+  </div>
+
+  <!-- 3 Filamento -->
+  <div class="card">
+    <h2><span class="num">3</span> Filamento</h2>
+    <p class="hint">Una fila por bobina/color usado (útil con AMS/multicolor). Los gramos son los de toda la placa.</p>
+    <table id="filTable">
+      <thead><tr><th>Material</th><th>Precio bobina</th><th>Peso bobina</th><th>Gramos usados</th><th class="r">Coste</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="grid" style="margin-top:10px">
+      <label>Purga, soportes y desperdicio extra
+        <div class="unit"><input type="number" id="waste" step="1" min="0"><span>%</span></div>
+      </label>
+    </div>
+    <div class="row-actions noprint"><button id="addFil">+ Añadir filamento</button></div>
+  </div>
+
+  <!-- 4 Mano de obra -->
+  <div class="card">
+    <h2><span class="num">4</span> Mano de obra</h2>
+    <p class="hint">Tu tiempo también cuesta: preparar el archivo, quitar soportes, lijar, pintar, empaquetar…</p>
+    <div class="grid">
+      <label>Precio de tu hora
+        <div class="unit"><input type="number" id="laborRate" step="0.5" min="0"><span>€/h</span></div>
+      </label>
+      <label>Diseño / modelado (por placa)
+        <div class="unit"><input type="number" id="designMin" step="5" min="0"><span>min</span></div>
+      </label>
+      <label>Preparación y laminado (por placa)
+        <div class="unit"><input type="number" id="prepMin" step="5" min="0"><span>min</span></div>
+      </label>
+      <label>Postprocesado (por pieza)
+        <div class="unit"><input type="number" id="postMin" step="5" min="0"><span>min</span></div>
+      </label>
+    </div>
+  </div>
+
+  <!-- 5 Accesorios -->
+  <div class="card">
+    <h2><span class="num">5</span> Accesorios y consumibles (por pieza)</h2>
+    <p class="hint">Imanes, insertos roscados, tornillos, anillas, pintura, embalaje… Elige uno del catálogo o escribe el tuyo.</p>
+    <table id="accTable">
+      <thead><tr><th>Accesorio</th><th>Precio del pack</th><th>Uds del pack</th><th>Uds por pieza</th><th class="r">Coste</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row-actions noprint">
+      <select id="accPreset" style="width:auto"></select>
+      <button id="addAcc">+ Añadir accesorio</button>
+    </div>
+  </div>
+
+  <!-- 6 Venta -->
+  <div class="card">
+    <h2><span class="num">6</span> Precio de venta</h2>
+    <div class="grid">
+      <label>Margen de beneficio (sobre coste)
+        <div class="unit"><input type="number" id="markup" step="5" min="0"><span>%</span></div>
+      </label>
+      <label>Comisión plataforma (Etsy, Wallapop, TPV…)
+        <div class="unit"><input type="number" id="feePct" step="0.5" min="0" max="80"><span>%</span></div>
+      </label>
+      <label>Comisión fija por venta
+        <div class="unit"><input type="number" id="feeFixed" step="0.05" min="0"><span>€</span></div>
+      </label>
+      <label>Envío que asumes tú (por pieza)
+        <div class="unit"><input type="number" id="shipping" step="0.1" min="0"><span>€</span></div>
+      </label>
+      <label>IVA
+        <div class="unit"><input type="number" id="vat" step="1" min="0"><span>%</span></div>
+      </label>
+      <label>Redondeo del PVP
+        <select id="rounding">
+          <option value="none">Sin redondeo</option>
+          <option value="0.10">A 0,10 €</option>
+          <option value="0.50">A 0,50 €</option>
+          <option value="1">A 1 €</option>
+          <option value="99">Terminar en ,99</option>
+          <option value="90">Terminar en ,90</option>
+        </select>
+      </label>
+      <label>Precio mínimo por pedido
+        <div class="unit"><input type="number" id="minPrice" step="0.5" min="0"><span>€</span></div>
+      </label>
+    </div>
+    <label class="toggle" style="margin-top:10px"><input type="checkbox" id="laborInMarkup"> Aplicar el margen también sobre la mano de obra</label>
+  </div>
+
+  <!-- Historial -->
+  <div class="card noprint">
+    <h2>📁 Presupuestos guardados</h2>
+    <table class="hist" id="histTable">
+      <thead><tr><th>Fecha</th><th>Pieza</th><th class="r">Coste/ud</th><th class="r">PVP/ud</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row-actions">
+      <button id="btnCsv">Exportar CSV</button>
+      <button id="btnReset">Restablecer valores por defecto</button>
+    </div>
+  </div>
+</section>
+
+<!-- Resultados -->
+<aside>
+  <div class="card">
+    <div class="sub">Precio de venta recomendado (por pieza, IVA incl.)</div>
+    <div class="big" id="outPrice">—</div>
+    <div class="sub" id="outPriceSub"></div>
+    <div class="tiers" id="tiers"></div>
+  </div>
+
+  <div class="card">
+    <h2>Coste por pieza <span class="pill" id="outUnitsPill"></span></h2>
+    <div class="bar" id="bar"></div>
+    <div id="breakdown"></div>
+    <div class="warn" id="warn"></div>
+  </div>
+
+  <div class="card">
+    <h2>Desglose de la venta</h2>
+    <div id="sale"></div>
+  </div>
+</aside>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const eur = v => (isFinite(v) ? v : 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+
+const PRINTERS = {
+  custom:      { name: 'Personalizada', price: 500, life: 5000, maint: 0.05, watts: 120 },
+  a1mini:      { name: 'Bambu Lab A1 mini', price: 250, life: 4000, maint: 0.04, watts: 80 },
+  a1:          { name: 'Bambu Lab A1', price: 380, life: 5000, maint: 0.05, watts: 100 },
+  p1s:         { name: 'Bambu Lab P1S', price: 650, life: 6000, maint: 0.06, watts: 130 },
+  x1c:         { name: 'Bambu Lab X1 Carbon', price: 1200, life: 8000, maint: 0.08, watts: 150 },
+  mk4s:        { name: 'Prusa MK4S', price: 1100, life: 8000, maint: 0.06, watts: 100 },
+  core1:       { name: 'Prusa CORE One', price: 1300, life: 8000, maint: 0.07, watts: 140 },
+  ender3v3:    { name: 'Creality Ender-3 V3', price: 250, life: 3000, maint: 0.05, watts: 110 },
+  k1c:         { name: 'Creality K1C', price: 400, life: 4000, maint: 0.06, watts: 140 },
+  neptune4:    { name: 'Elegoo Neptune 4 Pro', price: 280, life: 3000, maint: 0.05, watts: 120 },
+};
+
+const MATERIALS = {
+  'PLA':        { price: 18, weight: 1000 },
+  'PLA+ / PLA Pro': { price: 20, weight: 1000 },
+  'PLA Silk':   { price: 22, weight: 1000 },
+  'PLA Mate':   { price: 21, weight: 1000 },
+  'PETG':       { price: 20, weight: 1000 },
+  'ABS':        { price: 20, weight: 1000 },
+  'ASA':        { price: 25, weight: 1000 },
+  'TPU 95A':    { price: 30, weight: 1000 },
+  'PLA-CF':     { price: 35, weight: 1000 },
+  'PETG-CF':    { price: 38, weight: 1000 },
+  'PA / Nylon': { price: 45, weight: 1000 },
+  'PC':         { price: 40, weight: 1000 },
+  'Otro':       { price: 20, weight: 1000 },
+};
+
+const ACCESSORIES = {
+  'Imanes de neodimio 6×2 mm': { price: 6, pack: 100 },
+  'Insertos roscados M3':       { price: 7, pack: 100 },
+  'Tornillos M3 (surtido)':     { price: 9, pack: 300 },
+  'Anillas de llavero':         { price: 5, pack: 100 },
+  'Cadena de bolas / mosquetón': { price: 6, pack: 50 },
+  'Rodamiento 608':             { price: 8, pack: 10 },
+  'LED / tira LED (unidad)':    { price: 5, pack: 10 },
+  'Pegamento (cianoacrilato)':  { price: 4, pack: 40 },
+  'Imprimación + pintura':      { price: 12, pack: 15 },
+  'Barniz / laca':              { price: 9, pack: 25 },
+  'Pies de goma adhesivos':     { price: 5, pack: 100 },
+  'Bolsa zip / celofán':        { price: 4, pack: 100 },
+  'Caja de cartón':             { price: 15, pack: 25 },
+  'Etiqueta / tarjeta':         { price: 8, pack: 100 },
+  'Relleno / papel de embalar': { price: 10, pack: 60 },
+  'Personalizado':              { price: 1, pack: 1 },
+};
+
+const DEFAULTS = {
+  printerPreset: 'p1s', printerPrice: 650, printerLife: 6000, maintHour: 0.06, watts: 130, kwhPrice: 0.15,
+  hours: 3, minutes: 30, units: 1, failRate: 8,
+  waste: 5,
+  laborRate: 15, designMin: 0, prepMin: 10, postMin: 10,
+  markup: 100, feePct: 0, feeFixed: 0, shipping: 0, vat: 21, rounding: '99', minPrice: 0, laborInMarkup: false,
+  filaments: [{ mat: 'PLA', price: 18, weight: 1000, grams: 85 }],
+  accessories: [{ name: 'Bolsa zip / celofán', price: 4, pack: 100, qty: 1 }],
+};
+
+const FIELDS = ['printerPreset','printerPrice','printerLife','maintHour','watts','kwhPrice','hours','minutes','units','failRate','waste',
+  'laborRate','designMin','prepMin','postMin','markup','feePct','feeFixed','shipping','vat','rounding','minPrice'];
+
+let state = load() || structuredClone(DEFAULTS);
+
+function load() { try { return JSON.parse(localStorage.getItem('calc3d.state')); } catch { return null; } }
+function persist() { try { localStorage.setItem('calc3d.state', JSON.stringify(state)); } catch {} }
+
+// ---------- Selects ----------
+$('printerPreset').innerHTML = Object.entries(PRINTERS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
+$('accPreset').innerHTML = Object.keys(ACCESSORIES).map(k => `<option>${k}</option>`).join('');
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c])); }
+
+// ---------- Filament rows ----------
+function renderFil() {
+  const tb = $('filTable').tBodies[0];
+  tb.innerHTML = state.filaments.map((f, i) => `
+    <tr data-i="${i}">
+      <td><select data-k="mat">${Object.keys(MATERIALS).map(m => `<option ${m===f.mat?'selected':''}>${m}</option>`).join('')}</select></td>
+      <td><div class="unit"><input type="number" data-k="price" value="${f.price}" step="0.5" min="0"><span>€</span></div></td>
+      <td><div class="unit"><input type="number" data-k="weight" value="${f.weight}" step="50" min="1"><span>g</span></div></td>
+      <td><div class="unit"><input type="number" data-k="grams" value="${f.grams}" step="1" min="0"><span>g</span></div></td>
+      <td class="r" data-out></td>
+      <td><button class="x noprint" title="Quitar">✕</button></td>
+    </tr>`).join('');
+}
+$('filTable').addEventListener('input', e => {
+  const tr = e.target.closest('tr'); if (!tr) return;
+  const f = state.filaments[tr.dataset.i], k = e.target.dataset.k;
+  if (k === 'mat') { f.mat = e.target.value; Object.assign(f, { price: MATERIALS[f.mat].price, weight: MATERIALS[f.mat].weight }); renderFil(); }
+  else f[k] = parseFloat(e.target.value) || 0;
+  calc();
+});
+$('filTable').addEventListener('click', e => {
+  if (!e.target.matches('button.x')) return;
+  state.filaments.splice(e.target.closest('tr').dataset.i, 1); renderFil(); calc();
+});
+$('addFil').onclick = () => { state.filaments.push({ mat: 'PLA', price: 18, weight: 1000, grams: 10 }); renderFil(); calc(); };
+
+// ---------- Accessory rows ----------
+function renderAcc() {
+  const tb = $('accTable').tBodies[0];
+  tb.innerHTML = state.accessories.length ? state.accessories.map((a, i) => `
+    <tr data-i="${i}">
+      <td><input data-k="name" value="${esc(a.name)}"></td>
+      <td><div class="unit"><input type="number" data-k="price" value="${a.price}" step="0.1" min="0"><span>€</span></div></td>
+      <td><div class="unit"><input type="number" data-k="pack" value="${a.pack}" step="1" min="1"><span>uds</span></div></td>
+      <td><div class="unit"><input type="number" data-k="qty" value="${a.qty}" step="1" min="0"><span>uds</span></div></td>
+      <td class="r" data-out></td>
+      <td><button class="x noprint" title="Quitar">✕</button></td>
+    </tr>`).join('') : `<tr><td colspan="6" class="sub">Sin accesorios.</td></tr>`;
+}
+$('accTable').addEventListener('input', e => {
+  const tr = e.target.closest('tr'); if (!tr || tr.dataset.i === undefined) return;
+  const a = state.accessories[tr.dataset.i], k = e.target.dataset.k;
+  a[k] = k === 'name' ? e.target.value : (parseFloat(e.target.value) || 0);
+  calc();
+});
+$('accTable').addEventListener('click', e => {
+  if (!e.target.matches('button.x')) return;
+  state.accessories.splice(e.target.closest('tr').dataset.i, 1); renderAcc(); calc();
+});
+$('addAcc').onclick = () => {
+  const n = $('accPreset').value, p = ACCESSORIES[n];
+  state.accessories.push({ name: n, price: p.price, pack: p.pack, qty: 1 }); renderAcc(); calc();
+};
+
+// ---------- Simple fields ----------
+function fillFields() {
+  FIELDS.forEach(k => { $(k).value = state[k]; });
+  $('laborInMarkup').checked = !!state.laborInMarkup;
+}
+FIELDS.forEach(k => $(k).addEventListener('input', () => {
+  state[k] = $(k).type === 'number' ? (parseFloat($(k).value) || 0) : $(k).value;
+  if (k === 'printerPreset') {
+    const p = PRINTERS[state.printerPreset];
+    Object.assign(state, { printerPrice: p.price, printerLife: p.life, maintHour: p.maint, watts: p.watts });
+    fillFields();
+  } else if (['printerPrice','printerLife','maintHour','watts'].includes(k)) {
+    state.printerPreset = 'custom'; $('printerPreset').value = 'custom';
+  }
+  calc();
+}));
+$('laborInMarkup').onchange = () => { state.laborInMarkup = $('laborInMarkup').checked; calc(); };
+
+// ---------- Rounding ----------
+function roundPrice(v, mode) {
+  if (v <= 0 || mode === 'none') return v;
+  if (mode === '99' || mode === '90') { const end = mode === '99' ? 0.99 : 0.90; const base = Math.floor(v); return v <= base + end ? base + end : base + 1 + end; }
+  const step = parseFloat(mode); return Math.ceil(v / step - 1e-9) * step;
+}
+
+// ---------- Core calculation ----------
+let last = null;
+function compute(s, markupOverride) {
+  const hours = (s.hours || 0) + (s.minutes || 0) / 60;
+  const units = Math.max(1, Math.round(s.units || 1));
+  const wasteF = 1 + (s.waste || 0) / 100;
+
+  const filRows = s.filaments.map(f => (f.grams || 0) * wasteF * (f.price || 0) / Math.max(1, f.weight || 1000));
+  const filament = filRows.reduce((a, b) => a + b, 0);
+  const grams = s.filaments.reduce((a, f) => a + (f.grams || 0), 0);
+  const energy = (s.watts || 0) / 1000 * hours * (s.kwhPrice || 0);
+  const depreciation = (s.printerPrice || 0) / Math.max(1, s.printerLife || 1) * hours;
+  const maintenance = (s.maintHour || 0) * hours;
+  const machine = filament + energy + depreciation + maintenance;
+  const failure = machine * (s.failRate || 0) / 100;
+
+  const accRows = s.accessories.map(a => (a.price || 0) / Math.max(1, a.pack || 1) * (a.qty || 0));
+  const accessories = accRows.reduce((a, b) => a + b, 0);
+
+  const laborBatchMin = (s.designMin || 0) + (s.prepMin || 0);
+  const labor = ((laborBatchMin / units) + (s.postMin || 0)) / 60 * (s.laborRate || 0);
+
+  const per = {
+    filament: filament / units, energy: energy / units, depreciation: depreciation / units,
+    maintenance: maintenance / units, failure: failure / units, labor, accessories,
+  };
+  const cost = Object.values(per).reduce((a, b) => a + b, 0);
+
+  const mk = (markupOverride ?? s.markup ?? 0) / 100;
+  const markupBase = s.laborInMarkup ? cost : cost - labor;
+  const profitTarget = markupBase * mk;
+  // net that must remain after platform fees
+  const needNet = cost + profitTarget + (s.shipping || 0);
+  const feeP = Math.min(0.95, (s.feePct || 0) / 100), vatF = 1 + (s.vat || 0) / 100;
+  // fees are charged on the price paid by customer (IVA incl.)
+  let gross = (needNet + (s.feeFixed || 0)) * vatF / (1 - feeP * vatF);
+  gross = Math.max(gross, s.minPrice || 0);
+  const priceRaw = gross;
+  const price = roundPrice(gross, s.rounding);
+  const vatAmt = price - price / vatF;
+  const fees = price * feeP + (s.feeFixed || 0);
+  const profit = price - vatAmt - fees - (s.shipping || 0) - cost;
+
+  return { hours, units, grams, filRows, accRows, per, cost, price, priceRaw, vatAmt, fees, profit, labor, machineHourProfit: hours > 0 ? (profit + labor) * units / hours : 0 };
+}
+
+const PARTS = [
+  ['filament', 'Filamento', 'var(--c1)'],
+  ['energy', 'Electricidad', 'var(--c2)'],
+  ['depreciation', 'Amortización impresora', 'var(--c3)'],
+  ['maintenance', 'Mantenimiento', 'var(--c4)'],
+  ['failure', 'Margen por fallos', 'var(--c7)'],
+  ['labor', 'Mano de obra', 'var(--c5)'],
+  ['accessories', 'Accesorios y embalaje', 'var(--c6)'],
+];
+
+function calc() {
+  const r = compute(state); last = r;
+  // per-row outputs
+  [...$('filTable').tBodies[0].rows].forEach((tr, i) => { const c = tr.querySelector('[data-out]'); if (c) c.textContent = eur(r.filRows[i]); });
+  [...$('accTable').tBodies[0].rows].forEach((tr, i) => { const c = tr.querySelector('[data-out]'); if (c) c.textContent = eur(r.accRows[i] || 0); });
+
+  $('outUnitsPill').textContent = r.units > 1 ? `placa de ${r.units} uds` : '1 ud';
+  $('bar').innerHTML = PARTS.map(([k,,c]) => r.cost > 0 ? `<div style="width:${r.per[k]/r.cost*100}%;background:${c}" title="${k}"></div>` : '').join('');
+  $('breakdown').innerHTML = PARTS.map(([k, label, c]) =>
+    `<div class="kv"><span><span class="dot" style="background:${c}"></span>${label}</span><b>${eur(r.per[k])}</b></div>`).join('')
+    + `<div class="kv total"><span>Coste total por pieza</span><b>${eur(r.cost)}</b></div>`
+    + (r.units > 1 ? `<div class="kv"><span class="sub">Coste de toda la placa</span><b class="sub">${eur(r.cost * r.units)}</b></div>` : '')
+    + `<div class="kv"><span class="sub">Filamento total / tiempo</span><b class="sub">${r.grams.toFixed(0)} g · ${Math.floor(r.hours)} h ${Math.round((r.hours % 1) * 60)} min</b></div>`;
+
+  $('outPrice').textContent = eur(r.price);
+  $('outPriceSub').innerHTML = `Beneficio neto: <b class="${r.profit >= 0 ? 'pos' : 'neg'}">${eur(r.profit)}</b> por pieza` +
+    (r.units > 1 ? ` · ${eur(r.price * r.units)} la placa completa` : '');
+
+  const tiers = [['Económico', Math.max(0, state.markup * 0.5)], ['Tu margen', state.markup], ['Premium', state.markup * 1.5 + 50]];
+  $('tiers').innerHTML = tiers.map(([t, m], i) => {
+    const x = i === 1 ? r : compute(state, m);
+    return `<div class="tier ${i===1?'on':''}"><div class="t">${t} (+${Math.round(m)}%)</div><div class="p">${eur(x.price)}</div><div class="t">gana ${eur(x.profit)}</div></div>`;
+  }).join('');
+
+  const net = r.price - r.vatAmt;
+  $('sale').innerHTML = [
+    ['PVP (IVA incluido)', r.price],
+    [`IVA (${state.vat}%)`, -r.vatAmt],
+    ['Comisiones de la plataforma', -r.fees],
+    ['Envío asumido', state.shipping ? -state.shipping : 0],
+    ['Coste de producción', -r.cost],
+  ].map(([l, v]) => `<div class="kv"><span>${l}</span><b>${eur(v)}</b></div>`).join('')
+    + `<div class="kv total"><span>Beneficio neto por pieza</span><b class="${r.profit >= 0 ? 'pos' : 'neg'}">${eur(r.profit)}</b></div>`
+    + `<div class="kv"><span class="sub">Margen real sobre precio sin IVA</span><b class="sub">${net > 0 ? (r.profit / net * 100).toFixed(1) : '0'} %</b></div>`
+    + `<div class="kv"><span class="sub">Lo que ganas por hora de máquina (beneficio + tu sueldo)</span><b class="sub">${eur(r.machineHourProfit)}/h</b></div>`;
+
+  const warns = [];
+  if (r.profit < 0) warns.push('⚠️ Con este precio pierdes dinero. Sube el margen o revisa costes.');
+  if (state.failRate === 0) warns.push('💡 Incluir un 5-10 % de fallos es lo realista; en piezas de más de 12 h, hasta un 15 %.');
+  if (state.laborRate === 0) warns.push('💡 No estás cobrando tu tiempo. La mano de obra es el coste que más se olvida.');
+  $('warn').style.display = warns.length ? 'block' : 'none';
+  $('warn').innerHTML = warns.join('<br>');
+  persist();
+}
+
+// ---------- History ----------
+function getHist() { try { return JSON.parse(localStorage.getItem('calc3d.history')) || []; } catch { return []; } }
+function setHist(h) { localStorage.setItem('calc3d.history', JSON.stringify(h)); renderHist(); }
+function renderHist() {
+  const h = getHist();
+  $('histTable').tBodies[0].innerHTML = h.length ? h.map((e, i) => `
+    <tr data-i="${i}"><td>${new Date(e.date).toLocaleDateString('es-ES')}</td><td>${esc(e.name)}</td>
+    <td class="r">${eur(e.cost)}</td><td class="r">${eur(e.price)}</td>
+    <td class="r"><button data-a="load">Abrir</button> <button class="x" data-a="del" title="Borrar">✕</button></td></tr>`).join('')
+    : `<tr><td colspan="5" class="sub">Aún no has guardado ningún presupuesto.</td></tr>`;
+}
+$('histTable').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const h = getHist(), i = +b.closest('tr').dataset.i;
+  if (b.dataset.a === 'del') { h.splice(i, 1); setHist(h); }
+  if (b.dataset.a === 'load') { state = structuredClone(h[i].state); $('jobName').value = h[i].name; init(); }
+});
+$('btnSave').onclick = () => {
+  const name = $('jobName').value.trim() || `Pieza ${getHist().length + 1}`;
+  const h = getHist(); h.unshift({ date: Date.now(), name, cost: last.cost, price: last.price, profit: last.profit, units: last.units, grams: last.grams, hours: last.hours, state: structuredClone(state) });
+  setHist(h); $('btnSave').textContent = '✔ Guardado'; setTimeout(() => $('btnSave').textContent = 'Guardar presupuesto', 1200);
+};
+$('btnCsv').onclick = () => {
+  const rows = [['Fecha','Pieza','Uds/placa','Gramos placa','Horas','Coste/ud','PVP/ud','Beneficio/ud']]
+    .concat(getHist().map(e => [new Date(e.date).toISOString().slice(0,10), e.name, e.units, e.grams, e.hours.toFixed(2), e.cost.toFixed(2), e.price.toFixed(2), e.profit.toFixed(2)]));
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
+  a.download = 'presupuestos-impresion-3d.csv'; a.click();
+};
+$('btnReset').onclick = () => { if (confirm('¿Restablecer todos los valores por defecto?')) { state = structuredClone(DEFAULTS); init(); } };
+$('btnPrint').onclick = () => window.print();
+
+function init() { fillFields(); renderFil(); renderAcc(); renderHist(); calc(); }
+init();
+</script>
+</body>
+</html>

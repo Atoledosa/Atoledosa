@@ -4,29 +4,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Calculadora de costes de impresión 3D</title>
+<meta name="claude:search" content="Calculadora para saber cuánto cuesta fabricar una pieza en una impresora 3D y a qué precio venderla. Se introducen filamento, tiempo de impresión, electricidad, amortización, mano de obra y accesorios, y muestra el coste por pieza, un desglose en barra y el precio de venta con IVA y comisiones. Presupuestador de impresión 3D FDM.">
 <style>
   :root {
-    --bg: #f4f5f7; --card: #ffffff; --ink: #1d2330; --muted: #677085; --line: #e2e5eb;
-    --accent: #e8590c; --accent-soft: #fff1e8; --ok: #2b8a3e; --bad: #c92a2a;
+    color-scheme: light dark;
+    --bg: light-dark(#f4f5f7, #14171c); --card: light-dark(#ffffff, #1d2128); --ink: light-dark(#1d2330, #e9ecf1);
+    --muted: light-dark(#677085, #98a1b2); --line: light-dark(#e2e5eb, #2e333d);
+    --accent: #e8590c; --accent-soft: light-dark(#fff1e8, #3a2419); --ok: light-dark(#2b8a3e, #51cf66); --bad: light-dark(#c92a2a, #ff6b6b);
+    --warn-bg: light-dark(#fff4e6, #3a2a12); --warn-ink: light-dark(#a34a00, #ffc078);
     --c1: #e8590c; --c2: #f59f00; --c3: #1c7ed6; --c4: #7048e8; --c5: #0ca678; --c6: #d6336c; --c7: #868e96;
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #14171c; --card: #1d2128; --ink: #e9ecf1; --muted: #98a1b2; --line: #2e333d; --accent-soft: #3a2419; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; }
+  :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; overflow-x: clip; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; }
   header { padding: 20px 24px 8px; max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; }
   header h1 { margin: 0; font-size: 22px; }
   header p { margin: 4px 0 0; color: var(--muted); }
-  main { max-width: 1280px; margin: 0 auto; padding: 12px 24px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
-  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  main { max-width: 1280px; margin: 0 auto; padding: 12px 24px 40px; display: grid; grid-auto-flow: row dense; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+  @media (max-width: 960px) { main { grid-template-columns: minmax(0, 1fr); } aside { position: static; } }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
   .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
   .card h2 .num { background: var(--accent); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; }
   .hint { color: var(--muted); font-size: 12.5px; margin: -4px 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; }
   label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
-  input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; width: 100%; min-width: 0; }
+  input, select { font-size: 16px; min-height: 44px; font-family: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; width: 100%; min-width: 0; }
   input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   .unit { position: relative; }
   .unit input { padding-right: 46px; }
@@ -35,10 +37,16 @@
   th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted); padding: 0 6px 6px 0; }
   td { padding: 3px 6px 3px 0; vertical-align: middle; }
   td.r, th.r { text-align: right; white-space: nowrap; }
-  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 7px 12px; }
+  button { font: inherit; min-height: 44px; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 7px 12px; }
   button:hover { border-color: var(--accent); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button.x { border: none; background: none; color: var(--muted); padding: 4px 8px; font-size: 16px; }
+  button.x { border: none; background: none; color: var(--muted); padding: 4px 8px; font-size: 16px; min-width: 44px; }
+  .toggle input { min-height: 0; width: 22px; height: 22px; }
+  .confirm { display: none; gap: 8px; align-items: center; flex-wrap: wrap; } .confirm.on { display: flex; }
+  .mbar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 -4px 16px rgb(0 0 0 / .08); }
+  .mbar b { font-size: 22px; color: var(--accent); }
+  .mbar a { color: var(--accent); font-size: 14px; }
+  .toast { color: var(--ok); font-size: 13px; align-self: center; }
   button.x:hover { color: var(--bad); }
   .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .toggle { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 13.5px; }
@@ -62,8 +70,26 @@
   .pos { color: var(--ok); } .neg { color: var(--bad); }
   .hist td { font-size: 13px; border-bottom: 1px solid var(--line); padding: 6px 6px 6px 0; }
   details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-top: 6px; }
-  .warn { background: #fff4e6; color: #a34a00; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 8px; display: none; }
-  @media (prefers-color-scheme: dark) { .warn { background: #3a2a12; color: #ffc078; } }
+  .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 8px; display: none; }
+  @media (max-width: 640px) {
+    header, main { padding-left: 12px; padding-right: 12px; }
+    header .row-actions, header .row-actions input { width: 100%; }
+    header .row-actions input { flex: 1 1 100%; }
+    header .row-actions button { flex: 1; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card { padding: 14px; }
+    aside { position: static; }
+    body { padding-bottom: 72px; }
+    .mbar { display: flex; }
+    .big { font-size: 30px; }
+    #filTable thead, #accTable thead { display: none; }
+    #filTable tr, #accTable tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    #filTable td, #accTable td { padding: 0; }
+    #filTable td:first-child, #accTable td:first-child { grid-column: 1 / -1; }
+    #filTable td[data-l]::before, #accTable td[data-l]::before { content: attr(data-l); display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+    #filTable td.r, #accTable td.r { align-self: center; font-weight: 600; text-align: left; }
+    .hist th:nth-child(1), .hist tr[data-i] td:nth-child(1) { display: none; }
+  }
   @media print { aside { position: static; } .noprint { display: none !important; } main { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -76,7 +102,7 @@
   <div class="row-actions noprint">
     <input id="jobName" placeholder="Nombre de la pieza / pedido" style="width:240px">
     <button class="primary" id="btnSave">Guardar presupuesto</button>
-    <button id="btnPrint">Imprimir / PDF</button>
+    <button id="btnCopy">Copiar resumen</button>
   </div>
 </header>
 
@@ -224,14 +250,17 @@
       <tbody></tbody>
     </table>
     <div class="row-actions">
-      <button id="btnCsv">Exportar CSV</button>
+      <button id="btnCsv">Copiar CSV</button>
       <button id="btnReset">Restablecer valores por defecto</button>
+      <span class="toast" id="toast"></span>
     </div>
+    <div class="confirm" id="resetConfirm"><span>¿Seguro que quieres volver a los valores por defecto?</span>
+      <button class="primary" id="resetYes">Sí, restablecer</button><button id="resetNo">Cancelar</button></div>
   </div>
 </section>
 
 <!-- Resultados -->
-<aside>
+<aside id="resultado">
   <div class="card">
     <div class="sub">Precio de venta recomendado (por pieza, IVA incl.)</div>
     <div class="big" id="outPrice">—</div>
@@ -252,6 +281,7 @@
   </div>
 </aside>
 </main>
+<div class="mbar noprint"><div><div class="sub">Coste <span id="mCost"></span> · gana <span id="mProfit"></span></div><b id="mPrice"></b></div><a href="#resultado">Ver desglose</a></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -336,9 +366,9 @@ function renderFil() {
   tb.innerHTML = state.filaments.map((f, i) => `
     <tr data-i="${i}">
       <td><select data-k="mat">${Object.keys(MATERIALS).map(m => `<option ${m===f.mat?'selected':''}>${m}</option>`).join('')}</select></td>
-      <td><div class="unit"><input type="number" data-k="price" value="${f.price}" step="0.5" min="0"><span>€</span></div></td>
-      <td><div class="unit"><input type="number" data-k="weight" value="${f.weight}" step="50" min="1"><span>g</span></div></td>
-      <td><div class="unit"><input type="number" data-k="grams" value="${f.grams}" step="1" min="0"><span>g</span></div></td>
+      <td data-l="Precio bobina"><div class="unit"><input type="number" inputmode="decimal" data-k="price" value="${f.price}" step="0.5" min="0"><span>€</span></div></td>
+      <td data-l="Peso bobina"><div class="unit"><input type="number" inputmode="decimal" data-k="weight" value="${f.weight}" step="50" min="1"><span>g</span></div></td>
+      <td data-l="Gramos usados"><div class="unit"><input type="number" inputmode="decimal" data-k="grams" value="${f.grams}" step="1" min="0"><span>g</span></div></td>
       <td class="r" data-out></td>
       <td><button class="x noprint" title="Quitar">✕</button></td>
     </tr>`).join('');
@@ -362,9 +392,9 @@ function renderAcc() {
   tb.innerHTML = state.accessories.length ? state.accessories.map((a, i) => `
     <tr data-i="${i}">
       <td><input data-k="name" value="${esc(a.name)}"></td>
-      <td><div class="unit"><input type="number" data-k="price" value="${a.price}" step="0.1" min="0"><span>€</span></div></td>
-      <td><div class="unit"><input type="number" data-k="pack" value="${a.pack}" step="1" min="1"><span>uds</span></div></td>
-      <td><div class="unit"><input type="number" data-k="qty" value="${a.qty}" step="1" min="0"><span>uds</span></div></td>
+      <td data-l="Precio pack"><div class="unit"><input type="number" inputmode="decimal" data-k="price" value="${a.price}" step="0.1" min="0"><span>€</span></div></td>
+      <td data-l="Uds del pack"><div class="unit"><input type="number" inputmode="decimal" data-k="pack" value="${a.pack}" step="1" min="1"><span>uds</span></div></td>
+      <td data-l="Uds por pieza"><div class="unit"><input type="number" inputmode="decimal" data-k="qty" value="${a.qty}" step="1" min="0"><span>uds</span></div></td>
       <td class="r" data-out></td>
       <td><button class="x noprint" title="Quitar">✕</button></td>
     </tr>`).join('') : `<tr><td colspan="6" class="sub">Sin accesorios.</td></tr>`;
@@ -480,6 +510,7 @@ function calc() {
     + `<div class="kv"><span class="sub">Filamento total / tiempo</span><b class="sub">${r.grams.toFixed(0)} g · ${Math.floor(r.hours)} h ${Math.round((r.hours % 1) * 60)} min</b></div>`;
 
   $('outPrice').textContent = eur(r.price);
+  $('mPrice').textContent = eur(r.price); $('mCost').textContent = eur(r.cost); $('mProfit').textContent = eur(r.profit);
   $('outPriceSub').innerHTML = `Beneficio neto: <b class="${r.profit >= 0 ? 'pos' : 'neg'}">${eur(r.profit)}</b> por pieza` +
     (r.units > 1 ? ` · ${eur(r.price * r.units)} la placa completa` : '');
 
@@ -511,8 +542,9 @@ function calc() {
 }
 
 // ---------- History ----------
-function getHist() { try { return JSON.parse(localStorage.getItem('calc3d.history')) || []; } catch { return []; } }
-function setHist(h) { localStorage.setItem('calc3d.history', JSON.stringify(h)); renderHist(); }
+let memHist = [];
+function getHist() { try { return JSON.parse(localStorage.getItem('calc3d.history')) || []; } catch { return memHist; } }
+function setHist(h) { memHist = h; try { localStorage.setItem('calc3d.history', JSON.stringify(h)); } catch {} renderHist(); }
 function renderHist() {
   const h = getHist();
   $('histTable').tBodies[0].innerHTML = h.length ? h.map((e, i) => `
@@ -535,13 +567,24 @@ $('btnSave').onclick = () => {
 $('btnCsv').onclick = () => {
   const rows = [['Fecha','Pieza','Uds/placa','Gramos placa','Horas','Coste/ud','PVP/ud','Beneficio/ud']]
     .concat(getHist().map(e => [new Date(e.date).toISOString().slice(0,10), e.name, e.units, e.grams, e.hours.toFixed(2), e.cost.toFixed(2), e.price.toFixed(2), e.profit.toFixed(2)]));
-  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
-  a.download = 'presupuestos-impresion-3d.csv'; a.click();
+  copyText(rows.map(r => r.join('\t')).join('\n'), 'CSV copiado: pégalo en Excel o Google Sheets');
 };
-$('btnReset').onclick = () => { if (confirm('¿Restablecer todos los valores por defecto?')) { state = structuredClone(DEFAULTS); init(); } };
-$('btnPrint').onclick = () => window.print();
+function toast(msg) { $('toast').textContent = msg; setTimeout(() => $('toast').textContent = '', 2500); }
+async function copyText(txt, msg) {
+  try { await navigator.clipboard.writeText(txt); toast(msg); }
+  catch { toast('No se pudo copiar en este navegador'); }
+}
+$('btnReset').onclick = () => $('resetConfirm').classList.add('on');
+$('resetNo').onclick = () => $('resetConfirm').classList.remove('on');
+$('resetYes').onclick = () => { $('resetConfirm').classList.remove('on'); state = structuredClone(DEFAULTS); init(); };
+$('btnCopy').onclick = () => {
+  const r = last, n = $('jobName').value.trim() || 'Pieza';
+  const lines = [n, `Coste por pieza: ${eur(r.cost)}`].concat(PARTS.map(([k, l]) => `  · ${l}: ${eur(r.per[k])}`))
+    .concat([`Precio de venta (IVA incl.): ${eur(r.price)}`, `Beneficio neto por pieza: ${eur(r.profit)}`, `${r.grams.toFixed(0)} g · ${r.hours.toFixed(2)} h · ${r.units} ud/placa`]);
+  copyText(lines.join('\n'), 'Resumen copiado');
+};
 
+document.querySelectorAll('input[type=number]').forEach(i => i.setAttribute('inputmode', 'decimal'));
 function init() { fillFields(); renderFil(); renderAcc(); renderHist(); calc(); }
 init();
 </script>
